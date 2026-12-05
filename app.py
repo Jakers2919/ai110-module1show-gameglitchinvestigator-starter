@@ -1,13 +1,51 @@
+
+import os
 import random
+
 import streamlit as st
-from logic_utils import check_guess, get_range_for_difficulty, parse_guess, update_score
 
-st.set_page_config(page_title="Glitchy Guesser", page_icon="🎮")
+from ai_coach import run_coach
+from logic_utils import (
+    check_guess,
+    get_range_for_difficulty,
+    parse_guess,
+    update_score,
+)
 
-st.title("🎮 Game Glitch Investigator")
-st.caption("An AI-generated guessing game. Something is off.")
+st.set_page_config(
+    page_title="GameGlitch AI Coach",
+    page_icon="🎮",
+    layout="centered",
+)
 
-st.sidebar.header("Settings")
+ATTEMPT_LIMITS = {
+    "Easy": 6,
+    "Normal": 8,
+    "Hard": 5,
+}
+
+
+def start_new_game(low, high, difficulty):
+    """Start a new round and reset the previous game state."""
+    st.session_state.secret = random.randint(low, high)
+    st.session_state.attempts = 0
+    st.session_state.score = 0
+    st.session_state.status = "playing"
+    st.session_state.history = []
+    st.session_state.feedback = ""
+    st.session_state.feedback_type = "info"
+    st.session_state.game_difficulty = difficulty
+    st.session_state.coach_result = None
+
+
+st.title("🎮 GameGlitch AI Coach")
+
+st.caption(
+    "A CodePath AI110 Applied AI System built from "
+    "my original Game Glitch Investigator project."
+)
+
+st.sidebar.header("Game Settings")
 
 difficulty = st.sidebar.selectbox(
     "Difficulty",
@@ -15,97 +53,108 @@ difficulty = st.sidebar.selectbox(
     index=1,
 )
 
-attempt_limit_map = {
-    "Easy": 6,
-    "Normal": 8,
-    "Hard": 5,
-}
-attempt_limit = attempt_limit_map[difficulty]
-
 low, high = get_range_for_difficulty(difficulty)
+attempt_limit = ATTEMPT_LIMITS[difficulty]
 
-st.sidebar.caption(f"Range: {low} to {high}")
-st.sidebar.caption(f"Attempts allowed: {attempt_limit}")
+st.sidebar.write(f"**Number range:** {low}–{high}")
+st.sidebar.write(f"**Maximum attempts:** {attempt_limit}")
 
-if "secret" not in st.session_state:
-    st.session_state.secret = random.randint(low, high)
+st.sidebar.divider()
+st.sidebar.subheader("AI Settings")
 
-if "attempts" not in st.session_state:
-    st.session_state.attempts = 1
+api_key_available = bool(os.getenv("OPENAI_API_KEY"))
 
-if "score" not in st.session_state:
-    st.session_state.score = 0
-
-if "status" not in st.session_state:
-    st.session_state.status = "playing"
-
-if "history" not in st.session_state:
-    st.session_state.history = []
-
-st.subheader("Make a guess")
-
-st.info(
-    f"Guess a number between 1 and 100. "
-    f"Attempts left: {attempt_limit - st.session_state.attempts}"
+use_live_ai = st.sidebar.checkbox(
+    "Use Live OpenAI",
+    value=False,
+    disabled=not api_key_available,
+    help=(
+        "Live AI requires an OPENAI_API_KEY environment variable "
+        "and may incur API usage charges."
+    ),
 )
 
-with st.expander("Developer Debug Info"):
-    st.write("Secret:", st.session_state.secret)
-    st.write("Attempts:", st.session_state.attempts)
-    st.write("Score:", st.session_state.score)
-    st.write("Difficulty:", difficulty)
-    st.write("History:")
-    history_display = st.empty()
-    history_display.write(st.session_state.history)
+if api_key_available:
+    st.sidebar.success("OpenAI API key detected.")
+else:
+    st.sidebar.info(
+        "No OpenAI API key detected. "
+        "The coach will use its free offline mode."
+    )
 
-raw_guess = st.text_input(
-    "Enter your guess:",
-    key=f"guess_input_{difficulty}"
+st.sidebar.caption(
+    "Offline mode uses document retrieval, game analysis, "
+    "and verified strategy rules. It does not call a language model."
 )
+
+if (
+    "secret" not in st.session_state
+    or st.session_state.get("game_difficulty") != difficulty
+):
+    start_new_game(low, high, difficulty)
+
+attempts_left = max(
+    0,
+    attempt_limit - st.session_state.attempts,
+)
+
+st.subheader("Guess the Secret Number")
 
 col1, col2, col3 = st.columns(3)
+
 with col1:
-    submit = st.button("Submit Guess 🚀")
+    st.metric("Attempts Left", attempts_left)
+
 with col2:
-    new_game = st.button("New Game 🔁")
+    st.metric("Score", st.session_state.score)
+
 with col3:
-    show_hint = st.checkbox("Show hint", value=True)
+    st.metric("Guesses Made", st.session_state.attempts)
 
-if new_game:
-    # FIXME: New Game used to keep the old status, history, and score.
-    # FIX: AI helped me reset all round state before Streamlit reruns.
-    st.session_state.attempts = 0
-    st.session_state.history = []
-    st.session_state.status = "playing"
-    st.session_state.score = 0
-    st.session_state.secret = random.randint(low, high)
-    st.success("New game started.")
-    st.rerun()
+st.info(
+    f"Guess a whole number between {low} and {high}. "
+    f"You have {attempts_left} attempts remaining."
+)
 
-if st.session_state.status != "playing":
-    if st.session_state.status == "won":
-        st.success("You already won. Start a new game to play again.")
-    else:
-        st.error("Game over. Start a new game to try again.")
-    st.stop()
+with st.form("guess_form", clear_on_submit=True):
+    raw_guess = st.text_input(
+        "Enter your guess:",
+        placeholder=f"Enter {low}–{high}",
+        disabled=st.session_state.status != "playing",
+    )
+
+    submit = st.form_submit_button(
+        "Submit Guess 🚀",
+        disabled=st.session_state.status != "playing",
+    )
 
 if submit:
-    st.session_state.attempts += 1
-
-    ok, guess_int, err = parse_guess(raw_guess)
+    ok, guess_int, error = parse_guess(raw_guess)
 
     if not ok:
-        st.session_state.history.append(raw_guess)
-        st.error(err)
+        st.session_state.feedback = error
+        st.session_state.feedback_type = "error"
+
+    elif guess_int < low or guess_int > high:
+        st.session_state.feedback = (
+            f"Your guess must be between {low} and {high}."
+        )
+        st.session_state.feedback_type = "error"
+
     else:
-        st.session_state.history.append(guess_int)
+        st.session_state.attempts += 1
 
-        secret = st.session_state.secret
+        outcome, message = check_guess(
+            guess_int,
+            st.session_state.secret,
+        )
 
-        outcome, message = check_guess(guess_int, secret)
-
-        if show_hint:
-            st.warning(message)
+        st.session_state.history.append(
+            {
+                "guess": guess_int,
+                "outcome": outcome,
+            }
+        )
 
         st.session_state.score = update_score(
             current_score=st.session_state.score,
@@ -114,24 +163,164 @@ if submit:
         )
 
         if outcome == "Win":
-            st.balloons()
             st.session_state.status = "won"
-            st.success(
-                f"You won! The secret was {st.session_state.secret}. "
+            st.session_state.feedback = (
+                f"🎉 You won! The secret number was "
+                f"{st.session_state.secret}. "
                 f"Final score: {st.session_state.score}"
             )
-        else:
-            if st.session_state.attempts >= attempt_limit:
-                st.session_state.status = "lost"
-                st.error(
-                    f"Out of attempts! "
-                    f"The secret was {st.session_state.secret}. "
-                    f"Score: {st.session_state.score}"
-                )
+            st.session_state.feedback_type = "success"
 
-    # FIXME: History was displayed before the new guess was added.
-    # FIX: AI helped me refresh the placeholder after processing the guess.
-    history_display.write(st.session_state.history)
+        elif st.session_state.attempts >= attempt_limit:
+            st.session_state.status = "lost"
+            st.session_state.feedback = (
+                f"Game over! The secret number was "
+                f"{st.session_state.secret}. "
+                f"Final score: {st.session_state.score}"
+            )
+            st.session_state.feedback_type = "error"
+
+        else:
+            st.session_state.feedback = message
+            st.session_state.feedback_type = "warning"
+
+    st.session_state.coach_result = None
+    st.rerun()
+
+if st.session_state.feedback:
+    feedback_type = st.session_state.feedback_type
+    feedback = st.session_state.feedback
+
+    if feedback_type == "success":
+        st.success(feedback)
+    elif feedback_type == "error":
+        st.error(feedback)
+    elif feedback_type == "warning":
+        st.warning(feedback)
+    else:
+        st.info(feedback)
+
+if st.button("🔁 Start New Game"):
+    start_new_game(low, high, difficulty)
+    st.rerun()
 
 st.divider()
-st.caption("Built by an AI that claims this code is production-ready.")
+
+st.subheader("🧠 AI Game Coach")
+
+st.write(
+    "The coach reviews your previous guesses, calculates "
+    "the possible range, retrieves strategy information, "
+    "and provides advice without seeing the secret number."
+)
+
+if st.button("Get AI Coaching Advice 💡"):
+    st.session_state.coach_result = run_coach(
+        difficulty=difficulty,
+        low=low,
+        high=high,
+        history=st.session_state.history,
+        attempts_left=attempts_left,
+        status=st.session_state.status,
+        use_live_ai=use_live_ai,
+    )
+
+if st.session_state.coach_result is not None:
+    result = st.session_state.coach_result
+
+    st.info(result["response"])
+
+    if result["mode"] == "live_ai":
+        st.success("Response mode: Live OpenAI")
+    elif result["mode"] == "guardrail":
+        st.warning("Response mode: Guardrail protection")
+    else:
+        st.caption(
+            "Response mode: Offline verified strategy coach"
+        )
+
+    if result.get("sources"):
+        with st.expander("📚 Retrieved Knowledge Sources"):
+            for source in result["sources"]:
+                st.write(f"• {source}")
+
+    if result.get("trace"):
+        with st.expander("🔍 Coaching Workflow"):
+            st.caption(
+                "These are recorded system operations, "
+                "not hidden model reasoning."
+            )
+
+            for step in result["trace"]:
+                st.write(step)
+
+    analysis = result.get("analysis")
+
+    if analysis and analysis.get("valid"):
+        with st.expander("📊 Verified Game Analysis"):
+            st.write(
+                "Minimum possible number:",
+                analysis["minimum"],
+            )
+            st.write(
+                "Maximum possible number:",
+                analysis["maximum"],
+            )
+            st.write(
+                "Remaining possibilities:",
+                analysis["possibilities"],
+            )
+            st.write(
+                "Midpoint recommendation:",
+                analysis["midpoint"],
+            )
+
+st.divider()
+
+st.subheader("📊 Guess History")
+
+if st.session_state.history:
+    history_rows = []
+
+    for index, entry in enumerate(
+        st.session_state.history,
+        start=1,
+    ):
+        history_rows.append(
+            {
+                "Attempt": index,
+                "Guess": entry["guess"],
+                "Result": entry["outcome"],
+            }
+        )
+
+    st.dataframe(
+        history_rows,
+        use_container_width=True,
+        hide_index=True,
+    )
+else:
+    st.write(
+        "No guesses yet. Start playing to build your history."
+    )
+
+with st.expander("🛠️ Developer Debug Information"):
+    st.warning(
+        "Testing only: this panel reveals the secret number."
+    )
+
+    st.write(
+        "Secret number:",
+        st.session_state.secret,
+    )
+    st.write("Difficulty:", difficulty)
+    st.write("Attempts:", st.session_state.attempts)
+    st.write("Score:", st.session_state.score)
+    st.write("Game status:", st.session_state.status)
+    st.write("History:", st.session_state.history)
+
+st.divider()
+
+st.caption(
+    "GameGlitch AI Coach | CodePath AI110 Applied AI System Project"
+)

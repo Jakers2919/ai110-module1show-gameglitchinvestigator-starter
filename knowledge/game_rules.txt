@@ -1,0 +1,97 @@
+
+GAMEGLITCH AI COACH
+KNOWLEDGE DOCUMENT: GAME RULES
+
+PROJECT OVERVIEW
+
+GameGlitch AI Coach is an upgraded version of the
+Game Glitch Investigator number-guessing game.
+
+The player must guess a randomly generated secret
+number within a limited number of attempts.
+
+The game is built using Python and Streamlit.
+
+DIFFICULTY SETTINGS
+
+Easy:
+Number range: 1 to 20
+Maximum attempts: 6
+
+Normal:
+Number range: 1 to 100
+Maximum attempts: 8
+
+Hard:
+Number range: 1 to 50
+Maximum attempts: 5
+
+The Hard difficulty has fewer attempts than Normal,
+even though its number range is smaller.
+
+GUESSING RULES
+
+1. The player selects a difficulty.
+2. The game generates a secret number.
+3. The player enters a whole-number guess.
+4. The game compares the guess with the secret.
+5. The game provides feedback.
+6. The player continues until winning or running
+   out of attempts.
+
+FEEDBACK TYPES
+
+Too Low:
+The player's guess is smaller than the secret number.
+The next guess should be higher.
+
+Too High:
+The player's guess is larger than the secret number.
+The next guess should be lower.
+
+Win:
+The player's guess matches the secret number.
+The game ends successfully.
+
+INVALID INPUTS
+
+The game rejects:
+- Empty guesses
+- Non-numeric input
+- Guesses outside the selected difficulty range
+
+Invalid guesses should not consume an attempt.
+
+GAME STATE
+
+Streamlit session state stores:
+- The secret number
+- Number of attempts
+- Current score
+- Previous guesses
+- Game status
+- AI coaching results
+
+Starting a new game resets the round's information.
+
+AI COACHING RULES
+
+The coach may access:
+- Selected difficulty
+- Valid number range
+- Previous guesses
+- Higher/lower feedback
+- Remaining attempts
+- Game status
+
+The coach must not access:
+- The secret number during active gameplay
+
+The coach should:
+- Recommend efficient guessing strategies
+- Explain the remaining possible range
+- Provide understandable advice
+- Avoid unsupported claims
+- Stop when the feedback history is contradictory
+
+END OF DOCUMENT

@@ -1,0 +1,30 @@
+GAMEGLITCH AI COACH - EVALUATION RESULTS
+Generated: 2026-12-05T00:20:21.314068+00:00
+
+Evaluation mode: Offline (no paid API requests)
+
+[PASS] Too-low coaching accuracy
+[PASS] Too-high coaching accuracy
+[PASS] Multiple guess analysis
+[PASS] Easy difficulty range
+[PASS] Hard difficulty range
+[PASS] Contradictory history guardrail
+[PASS] Out-of-range history guardrail
+[PASS] Invalid feedback guardrail
+[PASS] Invalid guess type guardrail
+[PASS] Knowledge retrieval
+[PASS] Retrieval result limit
+[PASS] Specialized few-shot prompt
+[PASS] Reject unsafe recommendation
+[PASS] Accept safe recommendation
+[PASS] Reject secret-number claim
+[PASS] Offline fallback
+[PASS] Multi-step workflow trace
+[PASS] Completed winning game
+[PASS] Completed losing game
+
+
+Total: 19 | Passed: 19 | Failed: 0
+
+These results evaluate the offline coaching workflow.
+They do not measure live language-model accuracy.

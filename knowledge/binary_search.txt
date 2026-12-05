@@ -1,0 +1,68 @@
+
+GAMEGLITCH AI COACH
+KNOWLEDGE DOCUMENT: BINARY SEARCH STRATEGY
+
+Topic: Efficient number guessing using binary search
+
+Binary search is a strategy for finding a hidden number by
+repeatedly dividing the remaining possible range in half.
+
+HOW IT WORKS
+
+1. Identify the minimum and maximum possible numbers.
+2. Calculate the midpoint of the remaining range.
+3. Guess the midpoint.
+4. If the guess is Too Low, eliminate that number and
+   every number below it.
+5. If the guess is Too High, eliminate that number and
+   every number above it.
+6. Repeat until the correct number is found.
+
+EXAMPLE 1: GUESS TOO LOW
+
+Difficulty: Normal
+Original range: 1 to 100
+Player guesses: 50
+Feedback: Too Low
+
+The secret must be greater than 50.
+New possible range: 51 to 100.
+Recommended midpoint: 75.
+
+EXAMPLE 2: GUESS TOO HIGH
+
+Difficulty: Normal
+Original range: 1 to 100
+Player guesses: 50
+Feedback: Too High
+
+The secret must be less than 50.
+New possible range: 1 to 49.
+Recommended midpoint: 25.
+
+EXAMPLE 3: MULTIPLE GUESSES
+
+Original range: 1 to 100
+
+Guess 50: Too Low
+Guess 80: Too High
+Guess 65: Too Low
+
+Remaining possible range: 66 to 79.
+Recommended midpoint: 72.
+
+RELIABILITY RULES
+
+- Never claim to know the secret number.
+- Never recommend a number outside the remaining range.
+- Only use confirmed higher/lower feedback.
+- Do not invent previous guesses.
+- If feedback is contradictory, stop and report the issue.
+- If the game has ended, do not recommend another guess.
+
+WHY THIS STRATEGY WORKS
+
+Each midpoint guess can eliminate approximately half of
+the remaining possibilities.
+
+This is usually more efficient than guessing randomly.

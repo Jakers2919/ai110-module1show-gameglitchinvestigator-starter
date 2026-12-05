@@ -1,0 +1,74 @@
+flowchart TD
+    A["Player Opens GameGlitch AI Coach"]
+    B["Streamlit Interface: app.py"]
+    C["Player Enters Guess"]
+    D["Game Logic: logic_utils.py"]
+    E["Streamlit Session State"]
+    F["Player Requests AI Coaching"]
+    G["AI Coach Backend: ai_coach.py"]
+
+    H{"Is Game History Valid?"}
+    I["Guardrail Rejects Invalid History"]
+    J["Calculate Remaining Possible Range"]
+    K["Retrieve Relevant Knowledge"]
+
+    L["Built-in Strategy Documents"]
+    M["Custom Knowledge: knowledge/*.txt"]
+    N["Build Specialized Few-Shot Prompt"]
+
+    O{"Live AI Enabled and API Key Available?"}
+    P["OpenAI Language Model"]
+    Q["Offline Rule-Based Coach"]
+    R{"AI Response Passes Validation?"}
+    S["Use Safe Offline Fallback"]
+    T["Return Coaching Result"]
+    U["Display Advice, Sources and Workflow"]
+
+    V["Automated Evaluation: evaluate_coach.py"]
+    W["Test Report: evaluation_results.txt"]
+
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+    F --> G
+
+    G --> H
+    H -->|No| I
+    I --> T
+
+    H -->|Yes| J
+    J --> K
+
+    L --> K
+    M --> K
+
+    K --> N
+    N --> O
+
+    O -->|Yes| P
+    O -->|No| Q
+
+    P --> R
+    R -->|Pass| T
+    R -->|Fail| S
+    S --> T
+
+    Q --> T
+    T --> U
+
+    V --> G
+    V --> W
+
+    classDef user fill:#dbeafe,stroke:#2563eb,color:#111827
+    classDef game fill:#e5e7eb,stroke:#4b5563,color:#111827
+    classDef ai fill:#fef3c7,stroke:#d97706,color:#111827
+    classDef safe fill:#dcfce7,stroke:#16a34a,color:#111827
+    classDef test fill:#f3e8ff,stroke:#9333ea,color:#111827
+
+    class A,C,F user
+    class B,D,E game
+    class G,J,K,L,M,N,O,P,Q ai
+    class H,I,R,S,T,U safe
+    class V,W test
