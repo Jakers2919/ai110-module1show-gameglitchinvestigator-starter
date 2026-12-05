@@ -108,11 +108,10 @@ The recorded evaluation passed all 19 predefined tests.
 ### 1. Clone the Repository
 
 ```bash
-git clone YOUR_REPOSITORY_URL
-cd GameGlitch-AI-Final
+git clone https://github.com/Jakers2919/ai110-module1show-gameglitchinvestigator-starter.git
+cd ai110-module1show-gameglitchinvestigator-starter
 ```
 
-Replace `YOUR_REPOSITORY_URL` with the public GitHub repository URL after publishing.
 
 ### 2. Install Dependencies
 
@@ -284,7 +283,7 @@ python3 -m pytest -q
 Previously recorded result:
 
 ```text
-8 passed
+9 passed
 ```
 
 ### AI Coach Evaluation
